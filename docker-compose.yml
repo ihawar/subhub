@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: subhub-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - subhub-client
+
+  subhub-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: subhub-server
+    restart: unless-stopped
+    ports:
+      - "3000:5000"
+    volumes:
+      - subhub-db:/app/data
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - JWT_SECRET=${JWT_SECRET:-subhub-super-secret-key-change-me-in-production}
+      - DATABASE_URL=/app/data/database.sqlite
+
+  subhub-client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: subhub-client
+    restart: unless-stopped
+    # Direct port exposure is removed; Caddy forwards traffic internally on the docker network
+    depends_on:
+      - subhub-server
+
+volumes:
+  subhub-db:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local

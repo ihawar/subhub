@@ -1,0 +1,21 @@
+{$DOMAIN_NAME:localhost} {
+    # Reverse proxy to the client container (which handles serving assets & proxying API requests)
+    reverse_proxy subhub-client:80
+
+    # Compress responses for better performance
+    encode gzip zstd
+
+    # Security headers
+    header {
+        # Disable FLoC tracking
+        Permissions-Policy "interest-cohort=()"
+        # Prevent Clickjacking
+        X-Frame-Options "DENY"
+        # Prevent MIME type sniffing
+        X-Content-Type-Options "nosniff"
+        # Enable XSS protection
+        X-XSS-Protection "1; mode=block"
+        # Referrer Policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
